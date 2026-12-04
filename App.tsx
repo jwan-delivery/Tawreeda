@@ -14,7 +14,7 @@ import {
 import type { User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './src/lib/supabase';
 import { normalizeSudanPhone } from './src/lib/phone';
-import type { AppRole, Delivery, DeliveryStatus, Profile } from './src/types';
+import type { AppRole, Delivery, DeliveryContact, DeliveryStatus, Profile } from './src/types';
 
 const COLORS = {
   ink: '#183431',
@@ -170,6 +170,7 @@ function money(value: number | null): string {
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [deliveryContacts, setDeliveryContacts] = useState<Record<string, DeliveryContact>>({});
   const [isDemo, setIsDemo] = useState(false);
   const [tab, setTab] = useState<'available' | 'mine' | 'create' | 'profile'>('available');
   const [loading, setLoading] = useState(false);
@@ -207,7 +208,24 @@ export default function App() {
       setMessage(`تعذر تحميل التوريدات: ${error.message}`);
       return;
     }
-    setDeliveries((data ?? []) as Delivery[]);
+
+    const loaded = (data ?? []) as Delivery[];
+    setDeliveries(loaded);
+    const assigned = loaded.filter((item) => item.status === 'assigned' || item.status === 'completed');
+    const contactEntries = await Promise.all(assigned.map(async (item) => {
+      const { data: contactData, error: contactError } = await supabase.rpc('get_delivery_contact', {
+        p_delivery_id: item.id
+      });
+      if (contactError || !contactData) return null;
+      const contact = Array.isArray(contactData) ? contactData[0] : contactData;
+      if (!contact) return null;
+      return [item.id, contact as DeliveryContact] as const;
+    }));
+    const nextContacts: Record<string, DeliveryContact> = {};
+    for (const entry of contactEntries) {
+      if (entry) nextContacts[entry[0]] = entry[1];
+    }
+    setDeliveryContacts(nextContacts);
   }
 
   async function hydrateUser(user: User) {
@@ -290,7 +308,17 @@ export default function App() {
     };
     setIsDemo(true);
     setProfile(demoProfile);
-    setDeliveries((current) => current.length > 0 ? current : DEMO_DELIVERIES);
+    const demoItems = deliveries.length > 0 ? deliveries : DEMO_DELIVERIES;
+    setDeliveries(demoItems);
+    const demoContacts: Record<string, DeliveryContact> = {};
+    for (const item of demoItems) {
+      if (item.status === 'assigned' || item.status === 'completed') {
+        demoContacts[item.id] = demoRole === 'owner'
+          ? { full_name: 'سائق تجربة توريدة', phone: '0911111111', role: 'driver' }
+          : { full_name: 'مستخدم تجربة المالك التجريبي', phone: '0911111111', role: 'owner' };
+      }
+    }
+    setDeliveryContacts(demoContacts);
     setTab(demoRole === 'owner' ? 'mine' : 'available');
     setMessage('أنت الآن في وضع التجربة. البيانات المعروضة تجريبية ومحفوظة داخل الجلسة فقط.');
   }
@@ -473,6 +501,10 @@ export default function App() {
               : item
           )
         );
+        setDeliveryContacts((current) => ({
+          ...current,
+          [id]: { full_name: 'مستخدم تجربة المالك التجريبي', phone: '0911111111', role: 'owner' }
+        }));
       } else {
         if (!supabase) throw new Error('إعدادات قاعدة البيانات غير موجودة.');
         const { error } = await supabase.rpc('claim_delivery', { p_delivery_id: id });
@@ -546,6 +578,7 @@ export default function App() {
     if (isDemo) {
       setProfile(null);
       setDeliveries([]);
+      setDeliveryContacts({});
       setIsDemo(false);
       setMessage('انتهت جلسة التجربة.');
       return;
@@ -553,6 +586,7 @@ export default function App() {
     void supabase?.auth.signOut();
     setProfile(null);
     setDeliveries([]);
+    setDeliveryContacts({});
   }
 
   function requestDeleteAccount() {
@@ -785,8 +819,14 @@ export default function App() {
                 {item.status === 'assigned' && item.driver_id === profile.id && (
                   <ActionButton title="تأكيد اكتمال التوريدة" onPress={() => finishDelivery(item.id)} disabled={loading} />
                 )}
-                {item.status === 'assigned' && profile.role === 'owner' && (
-                  <Text style={styles.helper}>تم قبول الطلب بواسطة سائق. نسّق معه خارج التطبيق حالياً.</Text>
+                {item.status === 'assigned' && item.driver_id && (
+                  <View style={styles.contactBox}>
+                    <Text style={styles.contactHeading}>{profile.role === 'owner' ? 'بيانات السائق المستلم' : 'بيانات صاحب التوريدة'}</Text>
+                    <Text style={styles.contactName}>{deliveryContacts[item.id]?.full_name || 'جارٍ تحميل بيانات الطرف الآخر...'}</Text>
+                    {deliveryContacts[item.id]?.phone ? (
+                      <Text style={styles.contactPhone}>{deliveryContacts[item.id].phone}</Text>
+                    ) : null}
+                  </View>
                 )}
                 {profile.role === 'owner' && item.status === 'open' && (
                   <ActionButton title="إلغاء التوريدة" onPress={() => cancelDelivery(item.id)} secondary disabled={loading} />
@@ -893,6 +933,10 @@ const styles = StyleSheet.create({
   price: { color: COLORS.greenDark, fontSize: 17, fontWeight: '900', textAlign: 'right', marginTop: 10 },
   notes: { color: COLORS.muted, fontSize: 12, lineHeight: 20, textAlign: 'right', writingDirection: 'rtl', marginTop: 6 },
   completedText: { color: COLORS.greenDark, textAlign: 'right', marginTop: 12, fontWeight: '700' },
+  contactBox: { backgroundColor: '#F0F7F4', borderRadius: 12, padding: 12, marginTop: 12, borderWidth: 1, borderColor: COLORS.border },
+  contactHeading: { color: COLORS.greenDark, fontSize: 12, fontWeight: '800', textAlign: 'right' },
+  contactName: { color: COLORS.ink, fontSize: 14, fontWeight: '700', textAlign: 'right', marginTop: 6 },
+  contactPhone: { color: COLORS.greenDark, fontSize: 16, fontWeight: '900', textAlign: 'right', marginTop: 4 },
   profileName: { color: COLORS.ink, fontWeight: '800', fontSize: 18, textAlign: 'right', marginTop: 14 },
   profileDetail: { color: COLORS.muted, textAlign: 'right', marginTop: 5, writingDirection: 'rtl' },
   divider: { height: 1, backgroundColor: COLORS.border, marginVertical: 15 },
