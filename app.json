@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "توريدة",
+    "slug": "tawreeda",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "tawreeda",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.jwan.delivery.tawreeda"
+    },
+    "android": {
+      "package": "com.jwan.delivery.tawreeda",
+      "versionCode": 1,
+      "permissions": []
+    }
+  }
+}
