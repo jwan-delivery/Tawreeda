@@ -34,15 +34,16 @@ npm start
 2. افتح SQL Editor في المشروع ونفّذ الملف:
    `supabase/migrations/20261204080000_initial_schema.sql`
 3. فعّل Phone Authentication في Supabase، واضبط مزود SMS ورمز التحقق قبل اختبار التسجيل الحقيقي.
-4. انسخ `.env.example` إلى `.env` وأدخل رابط المشروع والمفتاح العام:
+4. أدخل رابط المشروع والمفتاح العام في `public/supabase-config.js` حتى تعمل صفحة حذف الحساب من خارج التطبيق. هذه قيم عامة مسموح ظهورها في صفحة الويب؛ لا تضع Service Role Key فيها.
+5. انسخ `.env.example` إلى `.env` وأدخل رابط المشروع والمفتاح العام:
 
 ```env
 EXPO_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=YOUR_PUBLIC_OR_ANON_KEY
 ```
 
-5. أعد تشغيل Expo بعد إضافة المتغيرات.
-6. انشر وظيفة حذف الحساب:
+6. أعد تشغيل Expo بعد إضافة المتغيرات.
+7. انشر وظيفة حذف الحساب:
 
 ```bash
 supabase link --project-ref YOUR_PROJECT_REF
@@ -81,7 +82,7 @@ npx eas-cli@latest build --platform android --profile production
 ## متطلبات ما قبل النشر
 
 - استضافة `public/privacy-policy.html` على رابط HTTPS عام وإضافة رابطه في Play Console.
-- استضافة `public/delete-account.html` على رابط عام، وإكمال وسيلة طلب حذف خارجية فعّالة للمستخدم الذي لا يستطيع الدخول إلى التطبيق. الصفحة الحالية تشرح الحذف من داخل التطبيق وتحتوي تنبيهاً لإضافة وسيلة الدعم الخارجية؛ لذلك لا تعتبر متطلب الحذف الخارجي مكتملاً بعد.
+- استضافة `public/delete-account.html` وملف `public/supabase-config.js` معاً على رابط HTTPS عام. صفحة حذف الحساب تتضمن إرسال رمز SMS والتحقق منه ثم استدعاء وظيفة الحذف؛ يجب اختبارها فعلياً بعد ربط Supabase ونشر الوظيفة. أضف أيضاً وسيلة دعم رسمية للمستخدم الذي فقد الوصول إلى رقم هاتفه.
 - إضافة اسم الدعم الرسمي وبريده/وسيلته في سياسة الخصوصية وصفحة المتجر.
 - إعداد مزود SMS والتحقق على أرقام حقيقية.
 - اختبار عملية حذف الحساب فعلياً من طرف المستخدم.
