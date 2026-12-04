@@ -25,3 +25,9 @@ export type Delivery = {
   status: DeliveryStatus;
   created_at: string;
 };
+
+export type DeliveryContact = {
+  full_name: string;
+  phone: string;
+  role: AppRole;
+};
