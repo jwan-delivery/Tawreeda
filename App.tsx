@@ -196,8 +196,9 @@ export default function App() {
   const [notes, setNotes] = useState('');
 
   async function loadDeliveries(forProfile: Profile) {
-    if (isDemo || !supabase) return;
-    let query = supabase.from('deliveries').select('*').order('created_at', { ascending: false });
+    const client = supabase;
+    if (isDemo || !client) return;
+    let query = client.from('deliveries').select('*').order('created_at', { ascending: false });
     if (forProfile.role === 'owner') {
       query = query.eq('owner_id', forProfile.id);
     } else {
@@ -213,7 +214,7 @@ export default function App() {
     setDeliveries(loaded);
     const assigned = loaded.filter((item) => item.status === 'assigned' || item.status === 'completed');
     const contactEntries = await Promise.all(assigned.map(async (item) => {
-      const { data: contactData, error: contactError } = await supabase.rpc('get_delivery_contact', {
+      const { data: contactData, error: contactError } = await client.rpc('get_delivery_contact', {
         p_delivery_id: item.id
       });
       if (contactError || !contactData) return null;
