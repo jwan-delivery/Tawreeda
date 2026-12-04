@@ -3,24 +3,111 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>حذف الحساب — توريدة</title>
+  <title>حذف حساب توريدة</title>
   <style>
     body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:760px;margin:32px auto;padding:0 18px;line-height:1.9;color:#183431;background:#f4f7f6}
     main{background:#fff;padding:26px;border:1px solid #dce6e2;border-radius:18px}
-    h1{color:#087e65}
+    h1{color:#087e65}.field{display:block;width:100%;box-sizing:border-box;padding:13px;border:1px solid #dce6e2;border-radius:10px;margin:8px 0 16px;font:inherit;text-align:right}
+    button{width:100%;padding:13px;border:0;border-radius:10px;background:#087e65;color:white;font:inherit;font-weight:700;margin:6px 0;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}.note{color:#667875;font-size:13px}.result{padding:12px;border-radius:10px;background:#eef5f1;margin-top:12px;white-space:pre-wrap}
+    [hidden]{display:none!important}
   </style>
 </head>
 <body>
 <main>
   <h1>طلب حذف حساب توريدة</h1>
-  <p>يمكنك حذف حسابك من داخل التطبيق باتباع الخطوات التالية:</p>
-  <ol>
-    <li>افتح تطبيق توريدة وسجّل الدخول.</li>
-    <li>افتح تبويب «حسابي».</li>
-    <li>اضغط «حذف الحساب» ثم أكّد العملية.</li>
-  </ol>
-  <p>يؤدي الحذف إلى إزالة حساب المصادقة والملف الشخصي المرتبط به. وقد تُحذف طلبات النقل التي أنشأها الحساب أو تزال علاقة السائق بها.</p>
-  <p><strong>تنبيه قبل النشر:</strong> يجب على مالك التطبيق إضافة وسيلة دعم خارجية فعّالة (بريد دعم أو نموذج طلب حذف) ونشر هذه الصفحة على رابط عام، حتى يستطيع المستخدم طلب الحذف إذا فقد الوصول إلى التطبيق.</p>
+  <p>استخدم رقم الهاتف المسجّل في حسابك. سنرسل رمز تحقق إلى الرقم، وبعد تأكيده سيُحذف حساب توريدة وملفه الشخصي المرتبط به.</p>
+  <label for="phone">رقم الهاتف</label>
+  <input id="phone" class="field" type="tel" autocomplete="tel" placeholder="0912345678">
+  <button id="send-code">إرسال رمز التحقق</button>
+  <section id="verify-section" hidden>
+    <label for="code">رمز SMS</label>
+    <input id="code" class="field" inputmode="numeric" autocomplete="one-time-code" placeholder="أدخل الرمز">
+    <button id="delete-account">تأكيد الرمز وحذف الحساب نهائياً</button>
+  </section>
+  <p id="result" class="result" role="status" aria-live="polite" hidden></p>
+  <p class="note">بعد الحذف لن تتمكن من استخدام الحساب مرة أخرى. وقد تُحذف التوريدات التي أنشأتها أو تزال علاقة السائق بها. إذا لم يعد رقم هاتفك متاحاً، استخدم وسيلة الدعم المنشورة في صفحة التطبيق على Google Play.</p>
 </main>
+<script src="./supabase-config.js"></script>
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+  const url = window.TAWREEDA_SUPABASE_URL;
+  const anonKey = window.TAWREEDA_SUPABASE_ANON_KEY;
+  const sendButton = document.getElementById('send-code');
+  const deleteButton = document.getElementById('delete-account');
+  const phoneInput = document.getElementById('phone');
+  const codeInput = document.getElementById('code');
+  const verifySection = document.getElementById('verify-section');
+  const result = document.getElementById('result');
+  let normalizedPhone = '';
+  let client = null;
+
+  function show(message) {
+    result.hidden = false;
+    result.textContent = message;
+  }
+
+  function normalizePhone(raw) {
+    const value = raw.trim().replace(/[\\s()-]/g, '');
+    if (/^\\+[1-9]\\d{7,14}$/.test(value)) return value;
+    const digits = value.replace(/\\D/g, '');
+    if (digits.startsWith('00249')) return '+' + digits.slice(2);
+    if (digits.startsWith('249')) return '+' + digits;
+    if (digits.startsWith('0') && digits.length === 10) return '+249' + digits.slice(1);
+    if (/^9\\d{8}$/.test(digits)) return '+249' + digits;
+    throw new Error('أدخل رقم هاتف سوداني صحيحاً.');
+  }
+
+  if (url && anonKey && !url.includes('YOUR_PROJECT_REF') && !anonKey.includes('YOUR_PUBLIC')) {
+    client = createClient(url, anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  } else {
+    show('صفحة الحذف لم تُربط بقاعدة البيانات بعد. يجب تحديث public/supabase-config.js قبل نشر هذا الرابط.');
+  }
+
+  sendButton.addEventListener('click', async () => {
+    if (!client) return;
+    sendButton.disabled = true;
+    try {
+      normalizedPhone = normalizePhone(phoneInput.value);
+      const { error } = await client.auth.signInWithOtp({
+        phone: normalizedPhone,
+        options: { shouldCreateUser: false }
+      });
+      if (error) throw error;
+      verifySection.hidden = false;
+      show('تم إرسال الرمز. افحص رسائل SMS ثم أدخله لتأكيد حذف الحساب.');
+    } catch (error) {
+      show(error instanceof Error ? error.message : 'تعذر إرسال الرمز.');
+    } finally {
+      sendButton.disabled = false;
+    }
+  });
+
+  deleteButton.addEventListener('click', async () => {
+    if (!client) return;
+    deleteButton.disabled = true;
+    try {
+      const { error: verifyError } = await client.auth.verifyOtp({
+        phone: normalizedPhone,
+        token: codeInput.value.trim(),
+        type: 'sms'
+      });
+      if (verifyError) throw verifyError;
+
+      const { error: deleteError } = await client.functions.invoke('delete-account', { body: {} });
+      if (deleteError) throw deleteError;
+
+      show('تم حذف الحساب والبيانات المرتبطة به بنجاح.');
+      verifySection.hidden = true;
+      phoneInput.value = '';
+      codeInput.value = '';
+    } catch (error) {
+      show(error instanceof Error ? error.message : 'تعذر حذف الحساب. حاول مرة أخرى أو تواصل مع الدعم.');
+    } finally {
+      deleteButton.disabled = false;
+    }
+  });
+</script>
 </body>
 </html>
