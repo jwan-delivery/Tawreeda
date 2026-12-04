@@ -1,6 +1,8 @@
 name: Android preview APK
 
 on:
+  push:
+    branches: [apk-build/tawreeda]
   workflow_dispatch:
 
 jobs:
@@ -8,8 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_SUPABASE_URL: https://vfgwdqxtrzehmreaspfa.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_eONatsW9-uPMudO8d6Thag_NYNb-QbI
       EXPO_NO_TELEMETRY: 1
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +34,7 @@ jobs:
       - name: Upload preview APK
         uses: actions/upload-artifact@v4
         with:
-          name: tawreeda-preview-apk
+          name: tawreeda-integrated-preview-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
