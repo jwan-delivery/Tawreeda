@@ -8,7 +8,8 @@ create table if not exists public.profiles (
   referral_code text not null unique default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)),
   referred_by_code text,
   created_at timestamptz not null default now(),
-  constraint driver_must_choose_vehicle check (role <> 'driver' or cardinality(vehicle_types) > 0)
+  constraint driver_must_choose_vehicle check (role <> 'driver' or cardinality(vehicle_types) > 0),
+  constraint driver_must_have_referral check (role <> 'driver' or referred_by_code is not null)
 );
 
 create table if not exists public.deliveries (
@@ -60,6 +61,10 @@ begin
 
   if v_role = 'driver' and cardinality(v_vehicles) = 0 then
     raise exception 'يجب تحديد نوع عربية واحد على الأقل';
+  end if;
+
+  if v_role = 'driver' and v_referrer is null then
+    raise exception 'رقم الإحالة مطلوب للسائق';
   end if;
 
   if v_referrer is not null and not exists (
