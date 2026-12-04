@@ -290,7 +290,7 @@ export default function App() {
     };
     setIsDemo(true);
     setProfile(demoProfile);
-    setDeliveries(DEMO_DELIVERIES);
+    setDeliveries((current) => current.length > 0 ? current : DEMO_DELIVERIES);
     setTab(demoRole === 'owner' ? 'mine' : 'available');
     setMessage('أنت الآن في وضع التجربة. البيانات المعروضة تجريبية ومحفوظة داخل الجلسة فقط.');
   }
@@ -333,6 +333,9 @@ export default function App() {
         }
         if (role === 'driver' && vehicleTypes.length === 0) {
           throw new Error('حدد نوع عربية واحداً على الأقل تستطيع قيادته.');
+        }
+        if (role === 'driver' && !referral.trim()) {
+          throw new Error('رقم الإحالة مطلوب للسائق. أدخل الرقم الذي حصلت عليه من صاحب الدعوة.');
         }
 
         const { data, error } = await supabase.auth.signUp({
@@ -638,7 +641,7 @@ export default function App() {
                           <Chip key={type} label={type} selected={vehicleTypes.includes(type)} onPress={() => toggleVehicle(type)} />
                         ))}
                       </View>
-                      <Field label="رقم الإحالة (إن وجد)" value={referral} onChangeText={setReferral} placeholder="أدخل رقم إحالة من دعاك" />
+                      <Field label="رقم الإحالة (مطلوب للسائق)" value={referral} onChangeText={setReferral} placeholder="أدخل رقم إحالة من دعاك" />
                     </>
                   )}
                 </>
@@ -726,6 +729,7 @@ export default function App() {
             <Text style={styles.fieldLabel}>رقم إحالتك</Text>
             <Text style={styles.referralCode}>{profile.referral_code || 'يظهر بعد ربط قاعدة البيانات'}</Text>
             <Text style={styles.helper}>احتفظ برقم الإحالة لمشاركته مع من تدعوهم إلى توريدة.</Text>
+            {isDemo ? <ActionButton title={profile.role === 'owner' ? 'التبديل لتجربة السائق' : 'التبديل لتجربة صاحب التوريدة'} onPress={() => startDemo(profile.role === 'owner' ? 'driver' : 'owner')} secondary /> : null}
             <ActionButton title="حذف الحساب" onPress={requestDeleteAccount} danger />
             <ActionButton title="تسجيل الخروج" onPress={signOut} secondary />
           </View>
