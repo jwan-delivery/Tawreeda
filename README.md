@@ -62,7 +62,13 @@ supabase functions deploy delete-account
 - اختبار الإلغاء والإكمال وتسجيل الخروج.
 - اختبار حذف الحساب بعد نشر وظيفة `delete-account` والتأكد من حذف سجل المستخدم.
 
-## بناء APK للاختبار و AAB للمتجر
+## تنزيل APK للاختبار البشري
+
+بعد تجهيز المشروع، افتح GitHub ثم **Actions → Android preview APK → Run workflow**. عند نجاح التشغيل نزّل Artifact باسم `tawreeda-preview-apk` وثبّت ملف APK على هاتف Android. هذا ملف Debug للاختبار فقط، وليس ملف المتجر النهائي.
+
+لربط نسخة الاختبار بقاعدة البيانات الحقيقية، أضف إلى إعدادات Repository → Secrets and variables → Actions السرّين `EXPO_PUBLIC_SUPABASE_URL` و`EXPO_PUBLIC_SUPABASE_ANON_KEY`، ثم شغّل Workflow يدوياً مرة أخرى. من دون السرّين يعمل التطبيق في وضع التجربة المحلي فقط.
+
+## بناء AAB للمتجر
 
 بعد إنشاء/ربط مشروع Expo EAS وإضافة متغيرات Supabase العامة إلى بيئة EAS:
 
