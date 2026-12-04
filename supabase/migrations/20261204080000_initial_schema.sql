@@ -265,3 +265,51 @@ revoke all on function public.cancel_delivery(uuid) from public;
 grant execute on function public.claim_delivery(uuid) to authenticated;
 grant execute on function public.complete_delivery(uuid) to authenticated;
 grant execute on function public.cancel_delivery(uuid) to authenticated;
+
+
+-- Only the owner and the assigned driver can retrieve one another's contact details.
+create or replace function public.get_delivery_contact(p_delivery_id uuid)
+returns table(full_name text, phone text, role text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner_id uuid;
+  v_driver_id uuid;
+  v_partner_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'يجب تسجيل الدخول أولاً';
+  end if;
+
+  select d.owner_id, d.driver_id
+    into v_owner_id, v_driver_id
+  from public.deliveries d
+  where d.id = p_delivery_id
+    and d.status in ('assigned', 'completed')
+    and (d.owner_id = auth.uid() or d.driver_id = auth.uid());
+
+  if not found then
+    raise exception 'بيانات التواصل غير متاحة لهذا الحساب أو لهذه التوريدة';
+  end if;
+
+  if auth.uid() = v_owner_id then
+    v_partner_id := v_driver_id;
+  else
+    v_partner_id := v_owner_id;
+  end if;
+
+  if v_partner_id is null then
+    raise exception 'لم يتم إسناد سائق لهذه التوريدة';
+  end if;
+
+  return query
+    select p.full_name, p.phone, p.role
+    from public.profiles p
+    where p.id = v_partner_id;
+end;
+$$;
+
+revoke all on function public.get_delivery_contact(uuid) from public;
+grant execute on function public.get_delivery_contact(uuid) to authenticated;
