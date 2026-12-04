@@ -588,7 +588,7 @@ export default function App() {
   if (!profile) {
     return (
       <View style={styles.screen}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+        <StatusBar barStyle="dark-content" />
         <ScrollView contentContainerStyle={styles.authScroll} keyboardShouldPersistTaps="handled">
           <View style={styles.brandMark}><Text style={styles.brandMarkText}>ت</Text></View>
           <Text style={styles.brandTitle}>توريدة</Text>
@@ -668,7 +668,7 @@ export default function App() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
         <View style={styles.headerRow}>
           <View>
@@ -898,5 +898,5 @@ const styles = StyleSheet.create({
   tabButtonActive: { backgroundColor: COLORS.pale },
   tabButtonText: { color: COLORS.muted, fontSize: 11, fontWeight: '700' },
   tabButtonTextActive: { color: COLORS.greenDark },
-  loadingOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }
+  loadingOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(255,255,255,0.35)', alignItems: 'center', justifyContent: 'center' }
 });
