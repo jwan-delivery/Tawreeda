@@ -276,6 +276,7 @@ export default function App() {
       } else if (active) {
         setProfile(null);
         setDeliveries([]);
+        setDeliveryContacts({});
       }
     });
 
@@ -610,6 +611,7 @@ export default function App() {
               if (error) throw error;
               setProfile(null);
               setDeliveries([]);
+              setDeliveryContacts({});
               setMessage('تم إرسال طلب حذف الحساب.');
             } catch (error) {
               setMessage(error instanceof Error ? error.message : 'تعذر حذف الحساب حالياً.');
