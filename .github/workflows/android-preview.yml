@@ -1,4 +1,4 @@
-name: Android preview APK
+name: Android standalone APK
 
 on:
   push:
@@ -28,13 +28,13 @@ jobs:
         run: npx expo prebuild --platform android --no-install --clean
         env:
           EXPO_NO_TELEMETRY: 1
-      - name: Build debug APK
+      - name: Build standalone release APK (bundles JavaScript)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-      - name: Upload preview APK
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: tawreeda-integrated-preview-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: tawreeda-standalone-release-apk
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 14
