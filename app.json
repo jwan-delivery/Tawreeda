@@ -14,7 +14,17 @@
     "android": {
       "package": "com.jwan.delivery.tawreeda",
       "versionCode": 1,
-      "permissions": []
+      "permissions": [],
+      "adaptiveIcon": {
+        "foregroundImage": "./1797025101930.jpg",
+        "backgroundColor": "#0B1B3A"
+      }
+    },
+    "icon": "./1797025101930.jpg",
+    "splash": {
+      "image": "./1797025101930.jpg",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1B3A"
     }
   }
 }
