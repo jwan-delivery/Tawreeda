@@ -23,7 +23,7 @@ function Chip({title,active,onPress}:{title:string;active:boolean;onPress:()=>vo
 }
 export default function App(){
  const [user,setUser]=useState<Profile|null>(null),[loading,setLoading]=useState(false),[msg,setMsg]=useState('');
- const [authMode,setAuthMode]=useState<'signin'|'signup'>('signin'),[name,setName]=useState(''),[phone,setPhone]=useState(''),[password,setPassword]=useState(''),[role,setRole]=useState<Role>('owner');
+ const [authMode,setAuthMode]=useState<'signin'|'signup'>('signin'),[otpStep,setOtpStep]=useState(false),[otp,setOtp]=useState(''),[pendingPhone,setPendingPhone]=useState(''),[name,setName]=useState(''),[phone,setPhone]=useState(''),[password,setPassword]=useState(''),[role,setRole]=useState<Role>('owner');
  const [city,setCity]=useState(''),[bio,setBio]=useState(''),[years,setYears]=useState('0'),[vehicles,setVehicles]=useState<string[]>([]);
  const [offers,setOffers]=useState<Offer[]>([]),[myOffers,setMyOffers]=useState<Offer[]>([]),[applicants,setApplicants]=useState<Record<string,Applicant[]>>({});
  const [matches,setMatches]=useState<any[]>([]),[matchContacts,setMatchContacts]=useState<Record<string,any>>({}),[tab,setTab]=useState<'discover'|'my'|'create'|'profile'|'ai'>('discover');
@@ -54,7 +54,7 @@ export default function App(){
  }
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>{if(data.session)void hydrate(data.session.user)});const {data}=supabase.auth.onAuthStateChange((_e,session)=>{if(session)setTimeout(()=>void hydrate(session.user),0);else setUser(null)});return()=>data.subscription.unsubscribe();},[]);
  async function auth(){
-  if(!supabase){setMsg('إعدادات Supabase غير مربوطة بعد.');return;}setLoading(true);setMsg('');
+  if(!supabase){setMsg('إعدادات Supabase غير مربوطة بعد.');return;}if(password.length<8){setMsg('كلمة المرور يجب ألا تقل عن 8 أحرف.');return;}setLoading(true);setMsg('');
   try{
    const n=normalizeSudanPhone(phone);
    if(authMode==='signin'){const {data,error}=await supabase.auth.signInWithPassword({phone:n,password});if(error)throw error;if(data.user)await hydrate(data.user);}
@@ -63,10 +63,11 @@ export default function App(){
     if(role==='driver'&&!vehicles.length)throw new Error('حدد أنواع السيارات التي تجيد قيادتها.');
     const {data,error}=await supabase.auth.signUp({phone:n,password,options:{data:{full_name:name.trim(),role,city:city.trim(),bio:bio.trim(),experience_years:Number(years)||0,vehicle_types:role==='driver'?vehicles:[]}}});
     if(error)throw error;
-    if(data.session&&data.user)await hydrate(data.user);else setMsg('تم إرسال رمز التحقق إلى هاتفك. أكمل تأكيد الرقم من إعدادات تسجيل الدخول.');
+    if(data.session&&data.user)await hydrate(data.user);else {setPendingPhone(n);setOtpStep(true);setMsg('أدخل رمز SMS الذي وصلك لإكمال إنشاء الحساب.');}
    }
   }catch(e){setMsg(e instanceof Error?e.message:'تعذر تنفيذ العملية.');}finally{setLoading(false);}
  }
+ async function verifyPhone(){if(!supabase)return;if(otp.trim().length<4){setMsg('أدخل رمز التحقق الصحيح.');return;}setLoading(true);try{const {data,error}=await supabase.auth.verifyOtp({phone:pendingPhone,token:otp.trim(),type:'sms'});if(error)throw error;if(data.user){setOtpStep(false);await hydrate(data.user);setMsg('تم تأكيد رقمك وإنشاء الحساب.');}}catch(e){setMsg(e instanceof Error?e.message:'تعذر تأكيد رقم الهاتف.');}finally{setLoading(false);}}
  async function refresh(){if(user)await loadData(user);}
  async function createOffer(){
   if(!user||user.role!=='owner'||!supabase)return;
@@ -98,9 +99,10 @@ export default function App(){
  }
  async function signOut(){await supabase?.auth.signOut();setUser(null);setOffers([]);setMyOffers([]);setMatches([]);}
  if(!user)return <View style={s.screen}><StatusBar barStyle="dark-content"/><ScrollView contentContainerStyle={s.auth}><Text style={s.logo}>توريدة</Text><Text style={s.sub}>سائق أمين لسيارتك.. وفرصة مناسبة لسواقتك</Text><View style={s.panel}>
+  {otpStep?<><Text style={s.heading}>تأكيد رقم الهاتف</Text><Text style={s.body}>أدخل رمز SMS المرسل إلى {pendingPhone}</Text><Field label="رمز التحقق" value={otp} onChangeText={setOtp} keyboardType="numeric"/><Btn title="تأكيد الرقم" onPress={verifyPhone} disabled={loading}/></>:<>
   <View style={{flexDirection:'row',gap:8}}><Chip title="دخول" active={authMode==='signin'} onPress={()=>setAuthMode('signin')}/><Chip title="حساب جديد" active={authMode==='signup'} onPress={()=>setAuthMode('signup')}/></View>
   {authMode==='signup'&&<><Field label="الاسم الكامل" value={name} onChangeText={setName}/><Text style={s.label}>نوع الحساب</Text><View style={s.wrap}><Chip title="مالك سيارة" active={role==='owner'} onPress={()=>setRole('owner')}/><Chip title="سائق" active={role==='driver'} onPress={()=>setRole('driver')}/></View><Field label="المدينة" value={city} onChangeText={setCity} placeholder="مثلاً بورتسودان"/>{role==='driver'&&<><Field label="سنوات الخبرة" value={years} onChangeText={setYears} keyboardType="numeric"/><Field label="نبذة عن خبرتك" value={bio} onChangeText={setBio} multiline/><Text style={s.label}>السيارات التي تجيد قيادتها</Text><View style={s.wrap}>{VEHICLES.map(v=><Chip key={v} title={v} active={vehicles.includes(v)} onPress={()=>setVehicles(old=>old.includes(v)?old.filter(x=>x!==v):[...old,v])}/>)}</View></>}</>}
-  <Field label="رقم الهاتف" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0912345678"/><Field label="كلمة المرور" value={password} onChangeText={setPassword}/><Btn title={loading?'جارٍ التنفيذ...':authMode==='signin'?'تسجيل الدخول':'إنشاء الحساب'} onPress={auth} disabled={loading||!isSupabaseConfigured}/>
+  <Field label="رقم الهاتف" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0912345678"/><Field label="كلمة المرور" value={password} onChangeText={setPassword}/><Btn title={loading?'جارٍ التنفيذ...':authMode==='signin'?'تسجيل الدخول':'إنشاء الحساب'} onPress={auth} disabled={loading||!isSupabaseConfigured}/></>}
   </View>{msg?<Text style={s.message}>{msg}</Text>:null}<Text style={s.foot}>توريدة • ربط ملاك السيارات بالسائقين</Text></ScrollView></View>;
  return <View style={s.screen}><StatusBar barStyle="dark-content"/><View style={s.header}><View><Text style={s.logoSmall}>توريدة</Text><Text style={s.sub}>مرحباً {user.full_name}</Text></View><Text style={s.wallet}>رصيدك {user.wallet_balance} ج</Text></View>
  {msg?<Pressable onPress={()=>setMsg('')}><Text style={s.message}>{msg}</Text></Pressable>:null}
