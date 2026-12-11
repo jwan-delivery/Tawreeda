@@ -49,7 +49,8 @@ export default function App(){
    setOffers((data??[]) as Offer[]);
   }
   const {data:ms}=await supabase.from('matches').select('*').or(`owner_id.eq.${p.id},driver_id.eq.${p.id}`).order('created_at',{ascending:false});
-  setMatches(ms??[]);\n  const contactRows=await Promise.all((ms??[]).map(async (m:any)=>{const r=await supabase!.rpc('get_match_contact',{p_match_id:m.id});const row=Array.isArray(r.data)?r.data[0]:r.data;return row?[m.id,row]:null;}));setMatchContacts(Object.fromEntries(contactRows.filter(Boolean) as any[]));
+  setMatches(ms??[]);
+  const contactRows=await Promise.all((ms??[]).map(async (m:any)=>{const r=await supabase!.rpc('get_match_contact',{p_match_id:m.id});const row=Array.isArray(r.data)?r.data[0]:r.data;return row?[m.id,row]:null;}));setMatchContacts(Object.fromEntries(contactRows.filter(Boolean) as any[]));
  }
  useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>{if(data.session)void hydrate(data.session.user)});const {data}=supabase.auth.onAuthStateChange((_e,session)=>{if(session)setTimeout(()=>void hydrate(session.user),0);else setUser(null)});return()=>data.subscription.unsubscribe();},[]);
  async function auth(){
